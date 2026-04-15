@@ -1,4 +1,4 @@
-<form method="POST">
+<form method="POST" enctype="multipart/form-data">
     @csrf
     @if($method == 'edit')
     <div class="form-group">
@@ -46,6 +46,29 @@
             <optio @if($selected == 'Umum') selected @endif>Umum</option>
             <optio @if($selected == 'ATK') selected @endif>ATK</option>
         </select>
+    </div>
+
+    <div class="form-group mt-3">
+        <label>Category Items</label>
+        <div class="row">
+            @forelse($categoryItems as $cat)
+            <div class="col-md-6">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" name="category_items[]" 
+                        value="{{ $cat->id }}" 
+                        {{ in_array($cat->id, $selectedCategories) ? 'checked' : '' }}>
+                    <label class="form-check-label">{{ $cat->nama }} ({{ $cat->kode }})</label>
+                </div>
+            </div>
+            @empty
+            <div class="col-12"><span class="text-muted">Belum ada category</span></div>
+            @endforelse
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Foto</label>
+        <input type="file" class="form-control" name="foto" required  value="{{$item->foto ?? ''}}">
     </div>
 
     <button class="btn btn-primary mt-3">Submit</button>

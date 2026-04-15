@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MasterItemsExport;
+use App\Models\CategoryItem;
 use App\Models\MasterItem;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class MasterItemsController extends Controller
@@ -21,16 +24,21 @@ class MasterItemsController extends Controller
 
         $data_search = MasterItem::query();
 
-        if (!empty($kode)) $data_search = $data_search->where('kode', $kode);
-        if (!empty($nama)) $data_search = $data_search->where('nama', 'LIKE', '%' . $nama . '%');
-        if (!empty($hargamin)) $data_search = $data_search->where('harga_beli', '>=', $hargamin)->where('harga_beli', '<=', $hargamax);
+        if (! empty($kode)) {
+            $data_search = $data_search->where('kode', $kode);
+        }
+        if (! empty($nama)) {
+            $data_search = $data_search->where('nama', 'LIKE', '%'.$nama.'%');
+        }
+        if (! empty($hargamin)) {
+            $data_search = $data_search->where('harga_beli', '>=', $hargamin)->where('harga_beli', '<=', $hargamax);
+        }
 
         $data_search = $data_search->select('kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier')->orderBy('id')->get();
 
-
         return json_encode([
             'status' => 200,
-            'data' => $data_search
+            'data' => $data_search,
         ]);
     }
 
@@ -38,18 +46,44 @@ class MasterItemsController extends Controller
     {
         if ($method == 'new') {
             $item = [];
+            $selectedCategories = [];
         } else {
             $item = MasterItem::find($id);
+            $selectedCategories = $item->categoryItems->pluck('id')->toArray();
         }
+        $categoryItems = CategoryItem::orderBy('nama')->get();
+
         $data['item'] = $item;
         $data['method'] = $method;
+        $data['categoryItems'] = $categoryItems;
+        $data['selectedCategories'] = $selectedCategories;
+
         return view('master_items.form.index', $data);
     }
 
     public function singleView($kode)
     {
-        $data['data'] = MasterItem::where('kode', $kode)->first();
+        $data['data'] = MasterItem::with('categoryItems')->where('kode', $kode)->first();
+
         return view('master_items.single.index', $data);
+    }
+
+    public function exportPdf($kode)
+    {
+        $item = MasterItem::with('categoryItems')->where('kode', $kode)->first();
+
+        $pdf = Pdf::loadView('master_items.single.pdf', compact('item'));
+
+        return $pdf->stream('master-item-'.$kode.'.pdf');
+    }
+
+    public function downloadPdf($kode)
+    {
+        $item = MasterItem::with('categoryItems')->where('kode', $kode)->first();
+
+        $pdf = Pdf::loadView('master_items.single.pdf', compact('item'));
+
+        return $pdf->download('master-item-'.$kode.'.pdf');
     }
 
     public function formSubmit(Request $request, $method, $id = 0)
@@ -65,6 +99,13 @@ class MasterItemsController extends Controller
             $kode = $data_item->kode;
         }
 
+        if ($request->hasFile('foto')) {
+            $file = $request->file('foto');
+            $filename = time().'_'.$file->getClientOriginalName();
+            $file->move(public_path('uploads'), $filename);
+            $data_item->foto = 'uploads/'.$filename;
+        }
+
         $data_item->nama = $request->nama;
         $data_item->harga_beli = $request->harga_beli;
         $data_item->laba = $request->laba;
@@ -73,25 +114,31 @@ class MasterItemsController extends Controller
         $data_item->jenis = $request->jenis;
         $data_item->save();
 
+        if ($request->has('category_items')) {
+            $data_item->categoryItems()->sync($request->category_items);
+        } else {
+            $data_item->categoryItems()->sync([]);
+        }
+
         return redirect('master-items');
     }
 
     public function delete($id)
     {
         MasterItem::find($id)->delete();
+
         return redirect('master-items');
     }
 
     public function updateRandomData()
     {
         $data = MasterItem::get();
-        foreach($data as $item)
-        {
+        foreach ($data as $item) {
             $kode = $item->id;
             $kode = str_pad($kode, 5, '0', STR_PAD_LEFT);
 
-            $item->harga_beli = rand(100,1000000);
-            $item->laba = rand(10,99);
+            $item->harga_beli = rand(100, 1000000);
+            $item->laba = rand(10, 99);
             $item->kode = $kode;
             $item->supplier = $this->getRandomSupplier();
             $item->jenis = $this->getRandomJenis();
@@ -101,15 +148,22 @@ class MasterItemsController extends Controller
 
     private function getRandomSupplier()
     {
-        $array = ['Tokopaedi','Bukulapuk','TokoBagas','E Commurz','Blublu'];
-        $random = rand(0,4);
+        $array = ['Tokopaedi', 'Bukulapuk', 'TokoBagas', 'E Commurz', 'Blublu'];
+        $random = rand(0, 4);
+
         return $array[$random];
     }
 
     private function getRandomJenis()
     {
-        $array = ['Obat','Alkes','Matkes','Umum','ATK'];
-        $random = rand(0,4);
+        $array = ['Obat', 'Alkes', 'Matkes', 'Umum', 'ATK'];
+        $random = rand(0, 4);
+
         return $array[$random];
+    }
+
+    public function exportExcel()
+    {
+        return \Excel::download(new MasterItemsExport, 'master-items.xlsx');
     }
 }

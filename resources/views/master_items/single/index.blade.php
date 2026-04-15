@@ -42,9 +42,26 @@
                             <td>:</td>
                             <td>{{$data->jenis}}</td>
                         </tr>
+                        <tr>
+                            <th>Category Items</th>
+                            <td>:</td>
+                            <td>
+                                @forelse($data->categoryItems as $cat)
+                                    <span class="badge bg-primary">{{ $cat->nama }} ({{ $cat->kode }})</span>
+                                @empty
+                                    <span class="text-muted">-</span>
+                                @endforelse
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Foto</th>
+                            <td>:</td>
+                            <td><img src="{{asset($data->foto)}}" alt="Foto" width="100"></td>
+                        </tr>
                     </table>
                     <a class="btn btn-info" href="{{url('master-items/form/edit')}}/{{$data->id}}">Edit</a>
                     <a class="btn btn-danger" href="{{url('master-items/delete')}}/{{$data->id}}" onclick="return confirm('Are you sure you want to delete this item?');">Delete</a>
+                    <a class="btn btn-primary" href="{{ url('master-items/export-pdf/'.$data->kode) }}" target="_blank">Export ke PDF</a>
                 </div>
             </div>
         </div>
