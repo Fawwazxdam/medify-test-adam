@@ -31,14 +31,16 @@
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <!-- Left Side Of Navbar -->
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url('/master-items') }}">Master Items</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url('/category-items') }}">Category Items</a>
-                        </li>
-                    </ul>
+                     @if (Auth::check())
+                        <ul class="navbar-nav me-auto">
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url('/master-items') }}">Master Items</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url('/category-items') }}">Category Items</a>
+                            </li>
+                        </ul>
+                    @endif
 
                     <!-- Right Side Of Navbar -->
                     <ul class="navbar-nav ms-auto">
